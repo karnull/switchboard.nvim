@@ -5,7 +5,9 @@ local Env = require("switchboard.env")
 local Actions = {}
 
 local function get_backend()
-    if Env.is_tmux_running() then
+    if Env.is_herdr_running() then
+        return require("switchboard.herdr_actions")
+    elseif Env.is_tmux_running() then
         return require("switchboard.tmux_actions")
     else
         return require("switchboard.term_actions")
