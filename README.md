@@ -1,6 +1,6 @@
 # switchboard.nvim
 
-Switchboard lets you run project commands without leaving Neovim. It picks the right command based on the file or project and runs it in a split, floating window, or tmux.
+Switchboard lets you run project commands without leaving Neovim. It picks the right command based on the file or project and runs it in a split, floating window, tmux or [herdr](https://herdr.dev).
 
 It’s designed so the same keybinds work across different languages and projects.
 
@@ -8,10 +8,10 @@ Added bonus, check out this [shell script](https://github.com/karnull/gists/blob
 
 ### What it does
 
-* Runs commands in splits, floating windows, or tmux
+* Runs commands in splits, floating windows, tmux or herdr
 * Supports project-aware editor actions (dynamic vim keybinds)
 * Chooses commands based on file type or project
-* Falls back to `:term` if tmux isn’t available
+* Falls back to `:term` if neither herdr nor tmux is available
 * Lets you define your own commands (build, run, or anything else)
 * Supports local project-specific overrides
 
@@ -98,8 +98,10 @@ Modes:
 * `overlay` – floating window overlay
 * `split` – opens a horizontal split
 * `vsplit` – opens a vertical split
-* `background` – background tmux window (or background term buffer)
+* `background` – background tmux window or herdr tab (or background term buffer)
 * `quickfix` - run the command in quickfix mode and `:copen`
+
+Inside a [herdr](https://herdr.dev) pane, herdr is used ahead of tmux. `overlay` opens a Neovim floating window there, as herdr has no popup for arbitrary commands.
 
 
 Commands come from:
@@ -129,7 +131,7 @@ Binds run configured editor actions. For example, divide can insert a Python-sty
 require('switchboard').setup({
     -- General settings (optional)
     save_session = false,             -- Save files before executing
-    build_run_window_title = "build", -- Tmux window name
+    build_run_window_title = "build", -- Tmux window or herdr tab name
     notify_missing_project_config = false,
     local_config = ".switchboard-config",
 
