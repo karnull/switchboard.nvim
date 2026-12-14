@@ -61,8 +61,8 @@ end
 --
 -- get the file extension
 function Helpers.get_file_extension()
-    local lFilename = vim.api.nvim_buf_get_name(0)
-    local lExtension = lFilename:match("^.+(%..+)$")
+    local lFilename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":t")
+    local lExtension = lFilename:match("^.*(%..+)$")
 
     return lExtension and lExtension:sub(2) or "No Extension"
 end
