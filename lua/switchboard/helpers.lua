@@ -91,13 +91,13 @@ end
 -- change directory if not same as project
 function Helpers.change_dir(aPane)
     local lProjectDir = vim.fn.trim(vim.fn.system("git rev-parse --show-toplevel 2>/dev/null || pwd"))
-    local lWindowDir = vim.fn.trim(vim.fn.system("tmux display -p -t " .. aPane .. " '#{pane_current_path}'"))
+    local lWindowDir = vim.fn.trim(vim.fn.system("tmux display -p -t " .. vim.fn.shellescape(aPane) .. " '#{pane_current_path}'"))
 
     if lWindowDir == lProjectDir or lWindowDir == ("/private" .. lProjectDir) then
         return ""
     end
 
-    return "cd " .. lProjectDir .. "; "
+    return "cd " .. vim.fn.shellescape(lProjectDir) .. "; "
 end
 
 return Helpers
