@@ -22,7 +22,7 @@ function TermActions.new_window(aCmd, aWindowName, aErrorName)
 
     local lProjectDir = get_project_dir()
     vim.cmd("tabnew")
-    vim.cmd("lcd " .. lProjectDir)
+    vim.cmd("lcd " .. vim.fn.fnameescape(lProjectDir))
     vim.fn.termopen(aCmd, { cwd = lProjectDir })
     vim.cmd("tabprevious")
 end

@@ -23,7 +23,7 @@ M.config = {
 local modes = { "split", "vsplit", "overlay", "background", "quickfix", "bind", "version" }
 
 function M.setup(aConfig)
-    for key, value in pairs(aConfig) do
+    for key, value in pairs(aConfig or {}) do
         if value ~= nil then
             M.config[key] = value
         end
@@ -54,7 +54,8 @@ vim.api.nvim_create_user_command("Switchboard", function(args)
 end, {
     nargs = "+",
     complete = function(argLead, cmdLine)
-        local parts = vim.split(vim.trim(cmdLine), "%s+")
+        -- keep the trailing space so "Switchboard split " counts as a finished mode
+        local parts = vim.split((cmdLine:gsub("^%s+", "")), "%s+")
         if #parts <= 2 then
             return vim.tbl_filter(function(m)
                 return m:find(argLead, 1, true) == 1

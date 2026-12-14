@@ -180,6 +180,8 @@ return {
 }
 ```
 
+The file is Lua and runs when Switchboard starts, so Neovim asks once whether to trust it, the same way it does for `exrc` files. The answer is remembered until the file changes, and `:trust` or `:trust ++deny` changes it later, taking effect the next time Neovim starts. An untrusted file is skipped.
+
 **In short:** define commands and editor actions once, use the same keybinds everywhere, and let Switchboard adapt to the project you’re in.
 
 
