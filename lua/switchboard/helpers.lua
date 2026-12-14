@@ -80,11 +80,16 @@ function Helpers.get_commands_for_extension(aExtension, aConfig)
 end
 
 --
--- check if a tmux window with the given name exists
-function Helpers.tmux_window_exists(aWindowName)
-    local Result = vim.fn.system("tmux list-windows | grep -w " .. vim.fn.shellescape(aWindowName))
+-- id of the tmux window with the given name, since a name with a dot cannot be used as a target
+function Helpers.tmux_window_id(aWindowName)
+    for _, lLine in ipairs(vim.fn.systemlist("tmux list-windows -F '#{window_id} #{window_name}'")) do
+        local lId, lName = lLine:match("^(@%d+) (.*)$")
+        if lName == aWindowName then
+            return lId
+        end
+    end
 
-    return Result ~= ""
+    return nil
 end
 
 --

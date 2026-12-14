@@ -34,9 +34,10 @@ function TmuxActions.new_window(aCmd, aWindowName, aErrorName)
         return 1
     end
 
-    if Helpers.tmux_window_exists(aWindowName) then
-        aCmd = Helpers.change_dir(aWindowName) .. aCmd
-        vim.fn.system("tmux selectw -t " .. vim.fn.shellescape(aWindowName) .. " \\; send-keys " .. vim.fn.shellescape(aCmd) .. " C-m")
+    local lWindowId = Helpers.tmux_window_id(aWindowName)
+    if lWindowId then
+        aCmd = Helpers.change_dir(lWindowId) .. aCmd
+        vim.fn.system("tmux selectw -t " .. vim.fn.shellescape(lWindowId) .. " \\; send-keys " .. vim.fn.shellescape(aCmd) .. " C-m")
     else
         local lProjectDir = vim.fn.trim(vim.fn.system("git rev-parse --show-toplevel 2>/dev/null || pwd"))
         vim.fn.system("tmux neww -c " .. vim.fn.shellescape(lProjectDir) .. " -n " .. vim.fn.shellescape(aWindowName) .. " " .. vim.fn.shellescape(aCmd .. "; " .. login_shell()))
