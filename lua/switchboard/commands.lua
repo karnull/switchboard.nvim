@@ -73,6 +73,37 @@ function Commands.resolve_command(aCommandName, aConfig)
 end
 
 --
+-- run a command from the project root without blocking, then list its output in quickfix
+local function run_to_quickfix(aCmd, aCommandName)
+    local lProjectDir = vim.fn.trim(vim.fn.system("git rev-parse --show-toplevel 2>/dev/null || pwd"))
+    local lOutput = {}
+
+    local function collect(_, aData)
+        vim.list_extend(lOutput, aData)
+    end
+
+    vim.notify("Switchboard: running " .. aCommandName, vim.log.levels.INFO)
+    vim.fn.jobstart(aCmd, {
+        cwd = lProjectDir,
+        stdout_buffered = true,
+        stderr_buffered = true,
+        on_stdout = collect,
+        on_stderr = collect,
+        on_exit = function()
+            local lLines = vim.tbl_filter(function(aLine)
+                return aLine ~= ""
+            end, lOutput)
+            -- quickfix resolves relative file names against the current directory, so match the command's
+            local lPreviousDir = vim.fn.getcwd()
+            vim.cmd("noautocmd call chdir(" .. vim.fn.string(lProjectDir) .. ")")
+            vim.fn.setqflist({}, " ", { title = aCommandName, lines = lLines })
+            vim.cmd("noautocmd call chdir(" .. vim.fn.string(lPreviousDir) .. ")")
+            vim.cmd("copen")
+        end,
+    })
+end
+
+--
 -- commands dispatch
 function Commands.dispatch(aArgs, aConfig)
     local parts = vim.split(vim.trim(aArgs), "%s+")
@@ -146,8 +177,7 @@ function Commands.dispatch(aArgs, aConfig)
     elseif lMode == "background" then
         Actions.new_window(lCmd, aConfig.build_run_window_title, lCommandName)
     elseif lMode == "quickfix" then
-        vim.fn.setqflist({}, " ", { lines = vim.fn.systemlist(lCmd) })
-        vim.cmd("copen")
+        run_to_quickfix(lCmd, lCommandName)
     end
 end
 
