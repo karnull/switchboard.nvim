@@ -23,7 +23,7 @@ M.config = {
 local modes = { "split", "vsplit", "overlay", "background", "quickfix", "bind", "version" }
 
 function M.setup(aConfig)
-    for key, value in pairs(aConfig) do
+    for key, value in pairs(aConfig or {}) do
         if value ~= nil then
             M.config[key] = value
         end
