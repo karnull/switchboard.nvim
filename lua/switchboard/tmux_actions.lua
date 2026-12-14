@@ -71,6 +71,33 @@ function TmuxActions.overlay(aCmd, aSleepDuration, aWidth, aHeight, aErrorName)
     )
 end
 
+local direction_flags = {
+    v = "-D",
+    h = "-R",
+}
+
+-- select-pane wraps around the window, so check the edge before moving
+local edge_formats = {
+    v = "#{pane_at_bottom}",
+    h = "#{pane_at_right}",
+}
+
+--
+-- pane directly below or to the right of the given pane, if any
+local function find_neighbour(aPaneId, aSide)
+    local lTarget = vim.fn.shellescape(aPaneId)
+    local lAtEdge = vim.fn.trim(vim.fn.system("tmux display -p -t " .. lTarget .. " '" .. edge_formats[aSide] .. "'"))
+    if lAtEdge == "1" then
+        return nil
+    end
+
+    vim.fn.system("tmux selectp -t " .. lTarget .. " " .. direction_flags[aSide])
+    local lNeighbour = vim.fn.trim(vim.fn.system("tmux display -p '#{pane_id}'"))
+    vim.fn.system("tmux selectp -t " .. lTarget)
+
+    return lNeighbour ~= aPaneId and lNeighbour or nil
+end
+
 --
 -- run command in same window on a new or existing pane
 function TmuxActions.split_window(aCmd, aSide, aWidth, aHeight, aNewPane, aErrorName)
@@ -80,37 +107,29 @@ function TmuxActions.split_window(aCmd, aSide, aWidth, aHeight, aNewPane, aError
         return 1
     end
 
-    local lDirectionLookup = {
-        v = "-D",
-        h = "-R",
-    }
-
     local lLengthPercentage = {
         v = aHeight,
         h = aWidth,
     }
 
     local lCurrentPane = vim.fn.trim(vim.fn.system("tmux display -p '#{pane_id}'"))
-    vim.fn.system("tmux selectp " .. lDirectionLookup[aSide])
-    local lMovedPane = vim.fn.trim(vim.fn.system("tmux display -p '#{pane_id}'"))
+    local lNeighbour = not aNewPane and find_neighbour(lCurrentPane, aSide)
 
-    if lCurrentPane == lMovedPane or aNewPane then
-        -- no adjacent pane exists or user wants a fresh one
-        local lParameters = aSide .. " -l " .. lLengthPercentage[aSide] .. "%"
-        vim.fn.system("tmux splitw -" .. lParameters .. " " .. vim.fn.shellescape(aCmd .. "; " .. login_shell()))
-    elseif is_pane_idle(lMovedPane) then
-        -- adjacent pane exists and is idle at a shell prompt
-        aCmd = Helpers.change_dir(lMovedPane) .. aCmd
-        vim.fn.system("tmux send -t " .. vim.fn.shellescape(lMovedPane) .. " " .. vim.fn.shellescape(aCmd) .. " C-m")
+    if lNeighbour and is_pane_idle(lNeighbour) then
+        aCmd = Helpers.change_dir(lNeighbour) .. aCmd
+        vim.fn.system("tmux send -t " .. vim.fn.shellescape(lNeighbour) .. " " .. vim.fn.shellescape(aCmd) .. " C-m")
     else
-        -- adjacent pane has a program running, create a new split instead
-        vim.fn.system("tmux selectp -t " .. vim.fn.shellescape(lCurrentPane))
+        -- no usable neighbour, or the user wants a fresh pane every time
         local lParameters = aSide .. " -l " .. lLengthPercentage[aSide] .. "%"
-        vim.fn.system("tmux splitw -" .. lParameters .. " " .. vim.fn.shellescape(aCmd .. "; " .. login_shell()))
+        vim.fn.system(
+            "tmux splitw -" .. lParameters
+                .. " -t " .. vim.fn.shellescape(lCurrentPane)
+                .. " " .. vim.fn.shellescape(aCmd .. "; " .. login_shell())
+        )
     end
 
     -- return to nvim pane
-    vim.fn.system("tmux selectp -t " .. lCurrentPane)
+    vim.fn.system("tmux selectp -t " .. vim.fn.shellescape(lCurrentPane))
 end
 
 return TmuxActions
