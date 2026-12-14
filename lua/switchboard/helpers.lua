@@ -12,8 +12,17 @@ function Helpers.search_project_defined_override_config(notify_missing_config, c
         local lFullPath = lCwd .. lPath .. "/" .. config_name
 
         if vim.fn.filereadable(lFullPath) == 1 then
+            -- the file is Lua from whatever repository nvim was opened in, so it goes through :trust first
+            local lContents = vim.secure.read(lFullPath)
+            if not lContents then
+                vim.notify("Switchboard config file at " .. lFullPath .. " is not trusted, skipping it", vim.log.levels.WARN)
+                return nil
+            end
+
             vim.notify("Found Switchboard config file at " .. lFullPath, vim.log.levels.INFO)
-            local lSuccess, lResult = pcall(dofile, lFullPath)
+            local lSuccess, lResult = pcall(function()
+                return assert(load(lContents, "@" .. lFullPath))()
+            end)
 
             if lSuccess then
                 return lResult
