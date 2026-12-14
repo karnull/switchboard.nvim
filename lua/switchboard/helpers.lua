@@ -46,12 +46,16 @@ function Helpers.get_matched_directory_override(aConfig)
     for _, lConfig in ipairs(aConfig.project_override_config) do
         local lConfigDir = lConfig.project_base_dir
 
-        if lConfigDir:sub(1, 1) == "~" then
-            lConfigDir = lHomeDir .. lConfigDir:sub(2)
-        end
+        if type(lConfigDir) == "string" and lConfigDir ~= "" then
+            if lConfigDir:sub(1, 1) == "~" then
+                lConfigDir = lHomeDir .. lConfigDir:sub(2)
+            end
 
-        if string.match(lFilename, "^" .. vim.pesc(lConfigDir)) then
-            return lConfig
+            -- compare whole path components, so ~/proj does not claim ~/project2
+            lConfigDir = lConfigDir:gsub("/+$", "") .. "/"
+            if lFilename:sub(1, #lConfigDir) == lConfigDir then
+                return lConfig
+            end
         end
     end
 
